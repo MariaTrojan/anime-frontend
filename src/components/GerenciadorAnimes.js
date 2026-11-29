@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getToken, isAdmin } from '../seguranca/Autenticacao';
 
 export default function GerenciadorAnimes({ animes = [], estudios = [], carregarDados, apiUrl }) {
   const [form, setForm] = useState({
@@ -42,9 +43,17 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
     try {
       const res = await fetch(`${apiUrl}/anime`, {
         method: metodo,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'authorization': getToken()
+        },
         body: JSON.stringify(payload)
       });
+
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
 
       const resposta = await res.json();
 
@@ -73,7 +82,19 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
   const handleExcluir = async (id, titulo) => {
     if (window.confirm(`Deseja realmente excluir o anime "${titulo}" do catálogo?`)) {
       try {
-        const res = await fetch(`${apiUrl}/anime/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${apiUrl}/anime/${id}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'authorization': getToken()
+          }
+        });
+
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+
         const resposta = await res.json();
 
         if (!res.ok) {
@@ -99,7 +120,7 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
               required
               className="form-control form-control-sm"
               value={form.titulo}
-              onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+              onChange={(e) => setForm({ ...form, titulo: e.target.value })} // guardar o valor do input
             />
           </div>
           <div className="col-md-3">
@@ -187,12 +208,14 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
                           >
                             Editar
                           </button>
-                          <button
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => handleExcluir(a.id, a.titulo)}
-                          >
-                            Excluir
-                          </button>
+                          {isAdmin() && (
+                            <button
+                              className="btn btn-sm btn-outline-danger"
+                              onClick={() => handleExcluir(a.id, a.titulo)}
+                            >
+                              Excluir
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );

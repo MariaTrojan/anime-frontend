@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getToken, isAdmin } from '../seguranca/Autenticacao';
 
 export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl }) {
   const [form, setForm] = useState({ id: null, prenome: '', pais_origem: '', ano_fundacao: '' });
@@ -31,9 +32,17 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
     try {
       const res = await fetch(`${apiUrl}/estudio`, {
         method: metodo,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'authorization': getToken()
+        },
         body: JSON.stringify(payload)
       });
+
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
 
       if (!res.ok) throw new Error('Falha ao salvar estúdio.');
 
@@ -58,7 +67,19 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
   const handleExcluir = async (id, nome) => {
     if (window.confirm(`Deseja realmente remover o estúdio "${nome}"?`)) {
       try {
-        const res = await fetch(`${apiUrl}/estudio/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${apiUrl}/estudio/${id}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'authorization': getToken()
+          }
+        });
+
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+
         if (!res.ok) throw new Error('Não foi possível excluir o estúdio.');
         carregarDados();
       } catch (err) {
@@ -151,12 +172,14 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
                     >
                       Editar
                     </button>
-                    <button
-                      className="btn btn-sm btn-outline-danger"
-                      onClick={() => handleExcluir(est.id, est.prenome)}
-                    >
-                      Excluir
-                    </button>
+                    {isAdmin() && (
+                      <button
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => handleExcluir(est.id, est.prenome)}
+                      >
+                        Excluir
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))

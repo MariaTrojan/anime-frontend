@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getToken, isAdmin } from '../seguranca/Autenticacao';
 
 export default function TabelaAcompanhamento({
   acompanhamentos,
@@ -19,7 +20,6 @@ export default function TabelaAcompanhamento({
   const [formAcomp, setFormAcomp] = useState(estadoInicial);
   const [editando, setEditando] = useState(false);
 
-  // Função que muda para edição
   const handleEditar = (item) => {
     setFormAcomp({
       id: item.id,
@@ -68,9 +68,17 @@ export default function TabelaAcompanhamento({
     try {
       const res = await fetch(`${apiUrl}/acompanhamento`, {
         method: metodo,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'authorization': getToken()
+        },
         body: JSON.stringify(payload)
       });
+
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
@@ -188,7 +196,7 @@ export default function TabelaAcompanhamento({
                     </td>
                   </tr>
                 ) : (
-                  acompanhamentos.map((item) => {
+                  acompanhamentos.map((item) => { // transformar listas de dados em elementos visuais
                     const anime = animes.find((a) => Number(a.id) === Number(item.anime_id));
                     const titulo = item.anime_titulo || anime?.titulo || `Anime #${item.anime_id}`;
 
@@ -228,12 +236,14 @@ export default function TabelaAcompanhamento({
                           >
                             Editar
                           </button>
-                          <button
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => onExcluir(item.id, titulo)}
-                          >
-                            Excluir
-                          </button>
+                          {isAdmin() && (
+                            <button
+                              className="btn btn-sm btn-outline-danger"
+                              onClick={() => onExcluir(item.id, titulo)}
+                            >
+                              Excluir
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
