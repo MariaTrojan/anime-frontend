@@ -90,6 +90,8 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
 
   return (
     <div className="card shadow-sm p-4">
+      {isAdmin() && (
+       <>
       <h4 className="mb-3">{editando ? '✏️ Editar Estúdio' : 'Cadastrar Novo Estúdio'}</h4>
       <form onSubmit={handleSubmit} className="row g-2 align-items-end mb-4">
         <div className="col-md-4">
@@ -140,6 +142,8 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
         )}
       </div>
       </form>
+      </>
+      )}
 
       <h5 className="border-bottom pb-2">Estúdios Cadastrados</h5>
       <div className="table-responsive">
@@ -165,6 +169,7 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
                   <td className="fw-bold">{est.prenome}</td>
                   <td>{est.pais_origem || 'Japão'}</td>
                   <td>{est.ano_fundacao || '-'}</td>
+                  {isAdmin() && (
                   <td className="text-end">
                     <button
                       className="btn btn-sm btn-outline-primary me-2"
@@ -172,15 +177,14 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
                     >
                       Editar
                     </button>
-                    {isAdmin() && (
                       <button
                         className="btn btn-sm btn-outline-danger"
                         onClick={() => handleExcluir(est.id, est.prenome)}
                       >
                         Excluir
                       </button>
-                    )}
                   </td>
+                  )}
                 </tr>
               ))
             )}

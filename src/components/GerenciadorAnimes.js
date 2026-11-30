@@ -110,6 +110,7 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
 
   return (
     <div>
+      {isAdmin() && (
       <div className="card shadow-sm p-3 mb-4">
         <h5 className="mb-3">{editando ? '✏️ Editar Anime' : 'Novo Anime no Catálogo'}</h5>
         <form onSubmit={handleSubmit} className="row g-2 align-items-end mb-4">
@@ -171,6 +172,7 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
         </div>
         </form>
       </div>
+      )}
 
       <div className="card shadow-sm border-0">
         <div className="card-body p-0">
@@ -182,7 +184,7 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
                   <th>Gênero</th>
                   <th>Total Eps</th>
                   <th>Estúdio</th>
-                  <th className="text-end">Ações</th>
+                  {isAdmin() && <th className="text-end">Ações</th>}
                 </tr>
               </thead>
               <tbody>
@@ -201,6 +203,7 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
                         <td>{a.genero || '-'}</td>
                         <td>{a.total_episodios ? `${a.total_episodios} eps` : 'Em exibição'}</td>
                         <td>{a.estudios?.prenome || est?.prenome || '-'}</td>
+                        {isAdmin() && (
                         <td className="text-end">
                           <button
                             className="btn btn-sm btn-outline-primary me-2"
@@ -208,15 +211,14 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
                           >
                             Editar
                           </button>
-                          {isAdmin() && (
                             <button
                               className="btn btn-sm btn-outline-danger"
                               onClick={() => handleExcluir(a.id, a.titulo)}
                             >
                               Excluir
                             </button>
-                          )}
                         </td>
+                      )}
                       </tr>
                     );
                   })
