@@ -4,16 +4,27 @@ import { getToken, isAdmin } from '../seguranca/Autenticacao';
 export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl }) {
   const [form, setForm] = useState({ id: null, prenome: '', pais_origem: '', ano_fundacao: '' });
   const [editando, setEditando] = useState(false);
+  const [mensagem, setMensagem] = useState(null);
+
+  const mostrarMensagem = (tipo, texto) => {
+    setMensagem({ tipo, texto });
+    setTimeout(() => setMensagem(null), 4000);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!form.prenome.trim()) {
+      mostrarMensagem('danger', 'Por favor, informe o nome do estúdio.');
+      return;
+    }
 
     const anoAtual = new Date().getFullYear(); 
     const ano = form.ano_fundacao ? parseInt(form.ano_fundacao) : null;
 
     if (ano !== null) {
       if (ano < 1900 || ano > anoAtual) {
-        alert(`O ano de fundação deve estar entre 1900 e o ano atual (${anoAtual}).`);
+        mostrarMensagem('danger', `O ano de fundação deve estar entre 1900 e o ano atual (${anoAtual}).`);
         return;
       }
     }
@@ -46,11 +57,12 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
 
       if (!res.ok) throw new Error('Falha ao salvar estúdio.');
 
+      mostrarMensagem('success', editando ? 'Estúdio atualizado com sucesso!' : 'Estúdio cadastrado com sucesso!');
       setForm({ id: null, prenome: '', pais_origem: '', ano_fundacao: '' });
       setEditando(false);
       carregarDados();
     } catch (err) {
-      alert('Erro: ' + err.message);
+      mostrarMensagem('danger', 'Falha ao salvar estúdio: ' + err.message);
     }
   };
 
@@ -81,15 +93,26 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
         }
 
         if (!res.ok) throw new Error('Não foi possível excluir o estúdio.');
+        mostrarMensagem('success', `Estúdio "${nome}" excluído com sucesso!`);
         carregarDados();
       } catch (err) {
-        alert('Erro ao excluir: ' + err.message);
+        mostrarMensagem('danger', 'Erro ao excluir: ' + err.message);
       }
     }
   };
 
   return (
     <div className="card shadow-sm p-4">
+      {mensagem && (
+        <div className={`alert alert-${mensagem.tipo} alert-dismissible fade show`} role="alert">
+          {mensagem.texto}
+          <button
+            type="button"
+            className="btn-close"
+            onClick={() => setMensagem(null)}
+          ></button>
+        </div>
+      )}
       {isAdmin() && (
        <>
       <h4 className="mb-3">{editando ? '✏️ Editar Estúdio' : 'Cadastrar Novo Estúdio'}</h4>
@@ -154,13 +177,15 @@ export default function GerenciadorEstudios({ estudios, carregarDados, apiUrl })
               <th>Nome</th>
               <th>País</th>
               <th>Fundação</th>
-              <th className="text-end">Ações</th>
+              {isAdmin() && <th className="text-end">Ações</th>}
             </tr>
           </thead>
           <tbody>
             {estudios.length === 0 ? (
               <tr>
-                <td colSpan="5" className="text-center py-3 text-muted">Nenhum estúdio cadastrado.</td>
+                <td colSpan={isAdmin() ? 5 : 4} className="text-center py-3 text-muted">
+                  Nenhum estúdio cadastrado.
+                </td>
               </tr>
             ) : (
               estudios.map((est) => (

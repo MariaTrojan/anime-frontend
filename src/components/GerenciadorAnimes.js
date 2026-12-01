@@ -11,6 +11,13 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
   });
   const [editando, setEditando] = useState(false);
 
+  const [mensagem, setMensagem] = useState(null); // { tipo: 'success' | 'danger', texto: '' }
+
+  const mostrarMensagem = (tipo, texto) => {
+    setMensagem({ tipo, texto });
+    setTimeout(() => setMensagem(null), 4000); // some sozinho após 4 segundos
+  };
+
   const limparForm = () => {
     setForm({ id: null, titulo: '', genero: '', total_episodios: '', estudio_id: '' }); //atualiza os dados do formulario
     setEditando(false);
@@ -19,14 +26,19 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
   const handleSubmit = async (e) => { // n recarregar toda vez que clicar no botão
     e.preventDefault();
 
+    if (!form.titulo.trim()) {
+      mostrarMensagem('danger', 'Por favor, informe o título do anime.');
+      return;
+    }
+
     if (!form.estudio_id) {
-      alert('Por favor, selecione um estúdio.');
+      mostrarMensagem('danger', 'Por favor, selecione um estúdio.');
       return;
     }
 
     const eps = form.total_episodios ? parseInt(form.total_episodios) : null;
-    if (eps !== null && eps < 0) {
-      alert('O total de episódios não deve ser menor que zero.');
+    if (eps !== null && eps <= 0) {
+      mostrarMensagem('danger', 'O total de episódios deve ser maior que zero.');
       return;
     }
 
@@ -61,10 +73,11 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
         throw new Error(resposta.message || 'Erro ao salvar anime');
       }
 
+      mostrarMensagem('success', editando ? 'Anime atualizado com sucesso!' : 'Anime cadastrado com sucesso!');
       limparForm();
       if (carregarDados) carregarDados();
     } catch (err) {
-      alert('Falha ao salvar anime: ' + err.message);
+      mostrarMensagem('danger', 'Falha ao salvar anime: ' + err.message);
     }
   };
 
@@ -101,15 +114,26 @@ export default function GerenciadorAnimes({ animes = [], estudios = [], carregar
           throw new Error(resposta.message || 'Erro ao excluir');
         }
 
+        mostrarMensagem('success', `Anime "${titulo}" excluído com sucesso!`);
         if (carregarDados) carregarDados();
       } catch (err) {
-        alert('Falha ao excluir anime: ' + err.message);
+        mostrarMensagem('danger', 'Falha ao excluir anime: ' + err.message);
       }
     }
   };
 
   return (
     <div>
+      {mensagem && (
+        <div className={`alert alert-${mensagem.tipo} alert-dismissible fade show`} role="alert">
+          {mensagem.texto}
+          <button
+            type="button"
+            className="btn-close"
+            onClick={() => setMensagem(null)}
+          ></button>
+        </div>
+      )}
       {isAdmin() && (
       <div className="card shadow-sm p-3 mb-4">
         <h5 className="mb-3">{editando ? '✏️ Editar Anime' : 'Novo Anime no Catálogo'}</h5>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getToken, isAdmin } from '../seguranca/Autenticacao';
+import { getToken} from '../seguranca/Autenticacao';
 
 export default function TabelaAcompanhamento({
   acompanhamentos,
@@ -19,6 +19,12 @@ export default function TabelaAcompanhamento({
 
   const [formAcomp, setFormAcomp] = useState(estadoInicial);
   const [editando, setEditando] = useState(false);
+  const [mensagem, setMensagem] = useState(null);
+
+  const mostrarMensagem = (tipo, texto) => {
+    setMensagem({ tipo, texto });
+    setTimeout(() => setMensagem(null), 4000);
+  };
 
   const handleEditar = (item) => {
     setFormAcomp({
@@ -41,16 +47,29 @@ export default function TabelaAcompanhamento({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!editando) {
+      const jaExiste = acompanhamentos.some(
+        (item) => Number(item.anime_id) === Number(formAcomp.anime_id)
+      );
+      if (jaExiste) {
+        mostrarMensagem('danger', 'Este anime já está na sua lista! Use o botão Editar para atualizar.');
+        return;
+      }
+    }
+
     const eps = parseInt(formAcomp.episodios_assistidos) || 0;
 
     if (eps < 0) {
-      alert('A quantidade de episódios vistos não pode ser negativa.');
+      mostrarMensagem('danger', 'A quantidade de episódios vistos não pode ser negativa.');
       return;
     }
 
     const animeSelecionado = animes.find(a => Number(a.id) === Number(formAcomp.anime_id));
     if (animeSelecionado && animeSelecionado.total_episodios && eps > animeSelecionado.total_episodios) {
-      alert(`Você não pode assistir ${eps} episódios, pois o anime só tem ${animeSelecionado.total_episodios} episódios.`);
+      mostrarMensagem(
+        'danger',
+        `Você não pode assistir ${eps} episódios, pois o anime só tem ${animeSelecionado.total_episodios} episódios.`
+      );
       return;
     }
 
@@ -85,10 +104,15 @@ export default function TabelaAcompanhamento({
         throw new Error(errData.message || 'Falha ao salvar acompanhamento');
       }
 
+      mostrarMensagem(
+        'success',
+        editando ? 'Acompanhamento atualizado com sucesso!' : 'Anime adicionado à sua lista!'
+      );
+
       handleCancelar();
       if (carregarDados) carregarDados();
     } catch (err) {
-      alert('Erro: ' + err.message);
+      mostrarMensagem('danger', 'Erro: ' + err.message);
     }
   };
 
@@ -96,6 +120,17 @@ export default function TabelaAcompanhamento({
 
   return (
     <div>
+      {mensagem && (
+        <div className={`alert alert-${mensagem.tipo} alert-dismissible fade show`} role="alert">
+          {mensagem.texto}
+          <button
+            type="button"
+            className="btn-close"
+            onClick={() => setMensagem(null)}
+          ></button>
+        </div>
+      )}
+
       <div className="card shadow-sm p-3 mb-4">
         <h5 className="mb-3">
           {editando ? '✏️ Editar Acompanhamento' : ' Adicionar Anime ao Meu Acompanhamento'}
@@ -236,14 +271,12 @@ export default function TabelaAcompanhamento({
                           >
                             Editar
                           </button>
-                          {isAdmin() && (
                             <button
                               className="btn btn-sm btn-outline-danger"
                               onClick={() => onExcluir(item.id, titulo)}
                             >
                               Excluir
                             </button>
-                          )}
                         </td>
                       </tr>
                     );
